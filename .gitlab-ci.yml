@@ -1,0 +1,22 @@
+# Описание стадий (порядок выполнения)
+stages:
+  - build
+  - test
+
+# Задача для стадии build
+build_job:
+  stage: build
+  script:
+    - echo "Building..."
+
+# Первая задача для стадии test
+unit_test_job:
+  stage: test
+  script:
+    - echo "Running unit tests..."
+
+# Вторая задача для стадии test
+integration_test_job:
+  stage: test
+  script:
+    - echo "Running integration tests..."
