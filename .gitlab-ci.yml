@@ -2,15 +2,14 @@
 default:
   image: python:3.10-slim
 
-# Определяем переменные, которые будут доступны во всех задачах
+# Определяем переменные
 variables:
   # Задаем кастомную директорию для кэша pip
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 # Настраиваем кэширование
 cache:
-  # Ключ кэша. Если requirements.txt не изменился, GitLab будет
-  # использовать старый кэш.
+  # Ключ кэша (чтобы кэш обновлялся при изменении requirements.txt)
   key:
     files:
       - requirements.txt
@@ -18,30 +17,42 @@ cache:
   paths:
     - $PIP_CACHE_DIR
 
-# Переименовываем стадию 'build' в 'install'
+# Определяем стадии
 stages:
   - install
   - test
 
+# Задача установки (бывшая build_job)
 install_job:
   stage: install
   script:
     - echo "Installing dependencies..."
     - pip install -r requirements.txt
 
+# Задача модульного тестирования
 unit_test_job:
   stage: test
   script:
+    # --- ЭТО ГЛАВНОЕ ИСПРАВЛЕНИЕ ---
+    # Мы ОБЯЗАНЫ установить зависимости в этой задаче,
+    # так как каждая задача - это чистый контейнер.
+    # Благодаря кэшу, это займет всего пару секунд.
+    - echo "Installing dependencies for test job..."
+    - pip install -r requirements.txt
+    # ---------------------------------
+
     - echo "Running unit tests..."
-    # Запускаем pytest и генерируем отчет в формате JUnit XML
+    # Запускаем pytest и генерируем отчет
     - pytest --junitxml=report.xml
-  # Сохраняем отчет как "артефакт"
+  
+  # Указываем, что нужно сохранить как артефакт
   artifacts:
     paths:
       - report.xml
-    # (Опционально) Указываем, когда истечет срок хранения артефакта
+    # (Опционально) Устанавливаем срок хранения артефакта
     expire_in: 1 week
 
+# Задача интеграционного тестирования
 integration_test_job:
   stage: test
   script:
