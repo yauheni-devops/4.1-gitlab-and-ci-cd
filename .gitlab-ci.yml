@@ -1,22 +1,49 @@
-# Описание стадий (порядок выполнения)
+# Задаем образ Docker по умолчанию для всех задач
+default:
+  image: python:3.10-slim
+
+# Определяем переменные, которые будут доступны во всех задачах
+variables:
+  # Задаем кастомную директорию для кэша pip
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+# Настраиваем кэширование
+cache:
+  # Ключ кэша. Если requirements.txt не изменился, GitLab будет
+  # использовать старый кэш.
+  key:
+    files:
+      - requirements.txt
+  # Что именно кэшировать
+  paths:
+    - $PIP_CACHE_DIR
+
+# Переименовываем стадию 'build' в 'install'
 stages:
-  - build
+  - install
   - test
 
-# Задача для стадии build
-build_job:
-  stage: build
+install_job:
+  stage: install
   script:
-    - echo "Building..."
+    - echo "Installing dependencies..."
+    - pip install -r requirements.txt
 
-# Первая задача для стадии test
 unit_test_job:
   stage: test
   script:
     - echo "Running unit tests..."
+    # Запускаем pytest и генерируем отчет в формате JUnit XML
+    - pytest --junitxml=report.xml
+  # Сохраняем отчет как "артефакт"
+  artifacts:
+    paths:
+      - report.xml
+    # (Опционально) Указываем, когда истечет срок хранения артефакта
+    expire_in: 1 week
 
-# Вторая задача для стадии test
 integration_test_job:
   stage: test
   script:
     - echo "Running integration tests..."
+    - echo "(здесь могли бы быть ваши интеграционные тесты)"
